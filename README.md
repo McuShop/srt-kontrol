@@ -1,30 +1,56 @@
 # SRT Kontrol
 
-Türkçe hata mesajlarıyla çalışan, çevrimdışı ve bağımlılıksız bir SubRip (.srt) altyazı denetleyicisi. Video üreticileri ve altyazı hazırlayanlar için basit bir Python komut satırı aracı. / A small offline SubRip subtitle validator with Turkish diagnostics for video creators.
+A free, open-source SubRip (.srt) subtitle validator for video creators and accessibility workflows. No third-party dependencies. The browser interface supports English and Turkish, with subtitle content processed locally.
 
-## Kullanım / Usage
+## Browser version
 
-Python 3.9+ yeterlidir; üçüncü taraf paket gerekmez.
+The browser app is in [docs/](docs/). To enable public hosting, configure GitHub Pages to publish from the main branch and /docs folder. English is the default; select Türkçe to switch languages.
+
+To preview locally, run:
+
+```sh
+python -m http.server 8000 --directory docs
+```
+
+Then visit http://localhost:8000/ in your browser.
+
+## Command-line usage
+
+Requires Python 3.9 or later. CLI diagnostics currently use Turkish.
 
 ```sh
 python srt_kontrol.py ornek.srt
-python -m unittest discover -s tests
 ```
 
-Çıkış kodu: 0 başarılı, 1 altyazı hatası, 2 dosya okuma hatası. UTF-8 ve UTF-8 BOM desteklenir. Sıralı blok numarası, zaman kodu, başlangıç/bitiş sırası, çakışma ve boş metin kontrol edilir. Bu araç katı bir SRT alt kümesini denetler; konum ekleri ve bilerek çakıştırılmış altyazılar desteklenmez. Otomatik düzeltme veya video işleme yapmaz.
+Exit codes: 0 valid, 1 validation errors, 2 file reading error.
 
-Exit status: 0 valid, 1 validation errors, 2 input error. This is a strict SRT subset checker, not a full subtitle renderer. Intentional overlaps and positioning extensions are not supported.
+## Validation
 
-## Katkı / Contributing
+Checks sequential cue numbering, timestamps, start/end order, overlap and missing subtitle text. Supports UTF-8 and UTF-8 BOM. This is a strict SRT subset checker; intentional overlaps and positioning extensions are not supported. It does not automatically repair subtitles. The browser limits inputs to 5 MiB.
 
-Hata örneğini kişisel veri olmadan paylaşın. Düzeltmelere ilgili testleri ekleyin. / Provide a minimal non-sensitive reproduction and add regression tests.
+## Tests
 
-## Yol haritası / Roadmap
+```sh
+python -m unittest discover -s tests
+node --test tests/web.test.mjs
+```
 
-- İsteğe bağlı satır uzunluğu ve okuma hızı denetimi.
-- WebVTT desteğinin değerlendirilmesi.
-- Gerçek kullanıcı geri bildirimlerine dayalı iyileştirmeler.
+## Contributing
 
-Early-stage project. Adoption and ecosystem impact have not yet been established.
+Real-world bug reports and improvements are welcome. Please remove sensitive information from examples and add regression tests for fixes.
 
-License: MIT.
+## Roadmap
+
+- Optional reading-speed and line-length checks.
+- Evaluate WebVTT support.
+- Improve based on genuine user feedback.
+
+Early-stage project; adoption and ecosystem impact have not yet been established.
+
+## Türkçe
+
+SRT Kontrol ücretsiz, açık kaynaklı bir altyazı denetleyicisidir. Web arayüzündeki Türkçe bağlantısıyla dil değiştirebilirsiniz. Dosyalar tarayıcıda işlenir. Zaman kodu, sıra numarası, çakışma ve boş metin hatalarını denetler.
+
+## License
+
+[MIT](LICENSE)
