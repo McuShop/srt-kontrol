@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="tr">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Türkçe, ücretsiz ve tarayıcıda çalışan SRT altyazı denetleyicisi.">
-<title>SRT Kontrol — Altyazı denetleyicisi</title>
+<meta name="description" content="Free, private, browser-based SRT subtitle validator.">
+<title>SRT Kontrol — Subtitle validator</title>
 <style>
 :root{color-scheme:light dark;--bg:#f4f6f9;--card:#fff;--ink:#192635;--muted:#526171;--line:#d5dee7;--accent:#155c69;--soft:#e3f1ef}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:28px 18px 48px}header{margin-bottom:24px}h1{font-size:clamp(30px,6vw,44px);line-height:1.1;letter-spacing:-.04em;margin:14px 0}h2{font-size:20px;margin:0 0 12px}p{margin:8px 0}a{color:var(--accent)}.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--accent)}.muted{color:var(--muted)}section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0}label{display:block;font-weight:650;margin:10px 0}input,textarea,button{font:inherit}input{max-width:100%}textarea{display:block;width:100%;min-height:200px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font:14px/1.6 ui-monospace,monospace}button{border:1px solid var(--line);border-radius:9px;padding:10px 16px;background:var(--card);color:var(--ink);cursor:pointer;font-weight:650}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,a:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #79a7d2;outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.privacy{background:var(--soft);padding:12px;border-radius:9px;font-size:14px}.summary{font-size:20px;font-weight:700;margin:8px 0}li{padding:4px 0;overflow-wrap:anywhere}footer{font-size:13px;margin-top:24px} [hidden]{display:none!important}
@@ -11,17 +11,18 @@
 </style>
 </head>
 <body><main>
-<header><div class="eyebrow">AÇIK KAYNAK · MIT</div><h1>SRT Kontrol</h1><p class="muted">Altyazılarını yayınlamadan önce kontrol et. Zaman kodlarını, sıralamayı ve çakışmaları saniyeler içinde denetle.</p></header>
-<section aria-labelledby="input-title"><h2 id="input-title">Altyazı dosyan</h2><p class="privacy">Dosyan bu sayfada işlenir. Altyazı içeriği sunucuya gönderilmez.</p>
-<label for="file">SRT dosyası seç (UTF-8, en fazla 5 MB)</label><input type="file" id="file" accept=".srt,text/plain">
-<label for="source">veya altyazı metnini yapıştır</label><textarea id="source" spellcheck="false" placeholder="1&#10;00:00:01,000 --&gt; 00:00:03,000&#10;Merhaba!"></textarea>
-<div class="actions"><button id="check" class="primary">Altyazıyı kontrol et</button><button id="example">Örnek yükle</button><button id="clear">Temizle</button></div>
+<header><nav aria-label="Language">English · <a href="./tr.html" lang="tr">Türkçe</a></nav><div class="eyebrow">OPEN SOURCE · MIT</div><h1>SRT Kontrol</h1><p class="muted">Check subtitles before publishing. Validate timestamps, numbering and overlaps in seconds.</p></header>
+<section aria-labelledby="input-title"><h2 id="input-title">Your subtitles</h2><p class="privacy">Your file is processed in this browser. Subtitle content is never uploaded.</p>
+<label for="file">Choose an SRT file (UTF-8, up to 5 MB)</label><input type="file" id="file" accept=".srt,text/plain">
+<label for="source">or paste subtitle text</label><textarea id="source" spellcheck="false" placeholder="1&#10;00:00:01,000 --&gt; 00:00:03,000&#10;Hello!"></textarea>
+<div class="actions"><button id="check" class="primary">Validate subtitles</button><button id="example">Load example</button><button id="clear">Clear</button></div>
 <p id="notice" role="status" class="muted"></p></section>
-<section id="results" hidden aria-labelledby="result-title"><h2 id="result-title">Kontrol sonucu</h2><p id="summary" class="summary" role="status"></p><ul id="errors"></ul></section>
-<footer class="muted">Katı SRT biçimi denetlenir; konum ekleri ve bilerek çakıştırılmış altyazılar desteklenmez. Otomatik düzeltme yapmaz. · <a href="https://github.com/McuShop/srt-kontrol">Kaynak kodu ve katkı</a></footer>
-<noscript>Bu araç için JavaScript etkin olmalıdır.</noscript>
+<section id="results" hidden aria-labelledby="result-title"><h2 id="result-title">Validation results</h2><p id="summary" class="summary" role="status"></p><ul id="errors"></ul></section>
+<footer class="muted">Checks a strict SRT subset; positioning extensions and intentional overlaps are not supported. Does not automatically repair files. · <a href="https://github.com/McuShop/srt-kontrol">Source code and contributions</a></footer>
+<noscript>JavaScript must be enabled to use this tool.</noscript>
 </main><script type="module">
 import {validate} from './validator.mjs';
+const englishError = error => ({empty:'The file is empty.',sequence:'Expected cue number '+error.block+'.',timestamp:'Invalid timestamp.',interval:'End time must be later than start time.',overlap:'Overlapping or out-of-order cue.',caption:'Missing subtitle text.'}[error.code] || error.message);
 const $=id=>document.getElementById(id);
 const source=$('source'), file=$('file'), notice=$('notice'), results=$('results');
 const limit=5*1024*1024;
@@ -32,21 +33,21 @@ file.addEventListener('change',async()=>{
  const token=++generation, selected=file.files[0]; resetResult(); notice.textContent='';
  if(!selected)return;
  source.value='';
- if(selected.size>limit){notice.textContent='Dosya 5 MB sınırını aşıyor.';file.value='';return;}
- notice.textContent='Dosya okunuyor…';
+ if(selected.size>limit){notice.textContent='File exceeds the 5 MB limit.';file.value='';return;}
+ notice.textContent='Reading file…';
  try{
   const data=new TextDecoder('utf-8',{fatal:true}).decode(await selected.arrayBuffer());
   if(token!==generation)return;
-  source.value=data;notice.textContent='Dosya hazır. Kontrol düğmesine basabilirsin.';
- }catch{if(token===generation){notice.textContent='Dosya UTF-8 olarak okunamadı.';file.value='';}}
+  source.value=data;notice.textContent='File ready. Select Validate subtitles.';
+ }catch{if(token===generation){notice.textContent='Could not decode the file as UTF-8.';file.value='';}}
 });
-$('example').addEventListener('click',()=>{generation++;file.value='';source.value='1\n00:00:01,000 --> 00:00:03,000\nMerhaba!\n\n2\n00:00:03,500 --> 00:00:06,000\nAltyazılar hazır.';notice.textContent='Örnek yüklendi.';resetResult();});
+$('example').addEventListener('click',()=>{generation++;file.value='';source.value='1\n00:00:01,000 --> 00:00:03,000\nHello!\n\n2\n00:00:03,500 --> 00:00:06,000\nSubtitles are ready.';notice.textContent='Load examplendi.';resetResult();});
 $('clear').addEventListener('click',()=>{generation++;file.value='';source.value='';notice.textContent='';resetResult();source.focus();});
 $('check').addEventListener('click',()=>{
- resetResult();if(new TextEncoder().encode(source.value).length>limit){notice.textContent='Metin 5 MB sınırını aşıyor.';return;}
+ resetResult();if(new TextEncoder().encode(source.value).length>limit){notice.textContent='Text exceeds the 5 MB limit.';return;}
  const {count,errors}=validate(source.value);results.hidden=false;
- $('summary').textContent=errors.length?count+' blok · '+errors.length+' hata bulundu':count+' blok · Hata bulunamadı';
- for(const error of errors.slice(0,500)){const li=document.createElement('li');li.textContent=(error.block?'Blok '+error.block+': ':'')+error.message;$('errors').append(li);}
- if(errors.length>500){const li=document.createElement('li');li.textContent='İlk 500 hata gösteriliyor.';$('errors').append(li);}
+ $('summary').textContent=errors.length?count+' cues · '+errors.length+' errors found':count+' cues · No errors found';
+ for(const error of errors.slice(0,500)){const li=document.createElement('li');li.textContent=(error.block?'Cue '+error.block+': ':'')+englishError(error);$('errors').append(li);}
+ if(errors.length>500){const li=document.createElement('li');li.textContent='Showing the first 500 errors.';$('errors').append(li);}
 });
 </script></body></html>
